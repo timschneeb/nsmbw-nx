@@ -439,6 +439,9 @@ function(mkw_configure_product target)
     elseif(NSMBW_PRODUCT STREQUAL "fallingleaf")
         set(MKW_INITIAL_PIPELINE_CACHE
             "${MKW_RUNTIME_SOURCE_DIR}/assets/pipeline/newer_fallingleaf_pipeline_cache.db")
+    elseif(NSMBW_PRODUCT STREQUAL "summersun")
+        set(MKW_INITIAL_PIPELINE_CACHE
+            "${MKW_RUNTIME_SOURCE_DIR}/assets/pipeline/newer_summersun_pipeline_cache.db")
     endif()
     if(MKW_INITIAL_PIPELINE_CACHE)
         if(NOT EXISTS "${MKW_INITIAL_PIPELINE_CACHE}")

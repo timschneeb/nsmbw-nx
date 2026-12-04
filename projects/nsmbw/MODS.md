@@ -482,7 +482,7 @@ count in the log or in `Cache/pipeline_cache.db`.
 | holiday | `XmasNewer` | 1,860 | `XmasNer.sav` | `newer_holiday_pipeline_cache.db` | SMNE01 |
 | fallingleaf | `NewerFL` | 496,356 | `OerSMBW.sav` | `newer_fallingleaf_pipeline_cache.db` | SMNE01 |
 | another | `Another` | 8,116 | `another.sav` | vanilla seed | SMNE01 |
-| summersun | `SumSun` | 8,228 | `NerSmSn.sav` | vanilla seed | SMNE01 |
+| summersun | `SumSun` | 8,228 | `NerSmSn.sav` | `newer_summersun_pipeline_cache.db` | SMNE01 |
 
 ## 9. Credits and ownership
 
