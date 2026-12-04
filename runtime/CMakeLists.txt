@@ -456,9 +456,9 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 # mod's patched code (projects/nsmbw/recomp-newer.yml, Newer is SMNE03) accepts that mod's disc;
 # src/product/base_product.cpp names the game and the disc it needs from it.
 set(NSMBW_GAME_ID "SMNE01" CACHE STRING "Disc ID (boot.bin) of the game this build was translated for")
-# Product identity for src/product/base_product.cpp: vanilla, newer or holiday. Empty keeps the
+# Product identity for src/product/base_product.cpp: vanilla or a mod product. Empty keeps the
 # historical mapping from the disc ID, so existing Newer build directories still work.
-set(NSMBW_PRODUCT "" CACHE STRING "Product identity (vanilla, newer, holiday); derived from NSMBW_GAME_ID when empty")
+set(NSMBW_PRODUCT "" CACHE STRING "Product identity (vanilla, newer, holiday, fallingleaf, another, summersun); derived from NSMBW_GAME_ID when empty")
 if(NSMBW_PRODUCT STREQUAL "")
     if(NSMBW_GAME_ID STREQUAL "SMNE03")
         set(NSMBW_PRODUCT "newer")
@@ -524,6 +524,9 @@ else()
         elseif(NSMBW_PRODUCT STREQUAL "another")
             set(MKW_SWITCH_BOOT_LOGO
                 "${CMAKE_CURRENT_LIST_DIR}/src/platform/switch/another_logo.png")
+        elseif(NSMBW_PRODUCT STREQUAL "summersun")
+            set(MKW_SWITCH_BOOT_LOGO
+                "${CMAKE_CURRENT_LIST_DIR}/src/platform/switch/newersmbw-summersun_logo.png")
         else()
             set(MKW_SWITCH_BOOT_LOGO
                 "${CMAKE_CURRENT_LIST_DIR}/src/platform/switch/nsmbw_logo.png")
@@ -701,7 +704,8 @@ if(MKW_BUILD_PRODUCTS)
         file(STRINGS "${MKW_GENERATED_DIR}/RuntimeConfig.h" MKW_GENERATED_PRODUCT LIMIT_COUNT 1)
         if(NSMBW_PRODUCT STREQUAL "newer")
             if(NOT MKW_GENERATED_PRODUCT MATCHES "Newer" OR MKW_GENERATED_PRODUCT MATCHES "Holiday"
-               OR MKW_GENERATED_PRODUCT MATCHES "Falling Leaf" OR MKW_GENERATED_PRODUCT MATCHES "Another")
+               OR MKW_GENERATED_PRODUCT MATCHES "Falling Leaf" OR MKW_GENERATED_PRODUCT MATCHES "Another"
+               OR MKW_GENERATED_PRODUCT MATCHES "Summer Sun")
                 message(FATAL_ERROR
                     "${MKW_GENERATED_DIR} does not contain the Newer translation. "
                     "Use generated-newer/ for NSMBW_PRODUCT=newer.")
@@ -724,8 +728,15 @@ if(MKW_BUILD_PRODUCTS)
                     "${MKW_GENERATED_DIR} does not contain the Another translation. "
                     "Use generated-another/ for NSMBW_PRODUCT=another.")
             endif()
+        elseif(NSMBW_PRODUCT STREQUAL "summersun")
+            if(NOT MKW_GENERATED_PRODUCT MATCHES "Summer Sun")
+                message(FATAL_ERROR
+                    "${MKW_GENERATED_DIR} does not contain the Summer Sun translation. "
+                    "Use generated-summersun/ for NSMBW_PRODUCT=summersun.")
+            endif()
         elseif(NSMBW_PRODUCT STREQUAL "vanilla")
-            if(MKW_GENERATED_PRODUCT MATCHES "Newer" OR MKW_GENERATED_PRODUCT MATCHES "Another")
+            if(MKW_GENERATED_PRODUCT MATCHES "Newer" OR MKW_GENERATED_PRODUCT MATCHES "Another"
+               OR MKW_GENERATED_PRODUCT MATCHES "Summer Sun")
                 message(FATAL_ERROR
                     "${MKW_GENERATED_DIR} contains a mod translation. "
                     "Use generated/ for the base game.")

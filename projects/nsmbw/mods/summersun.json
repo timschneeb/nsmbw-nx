@@ -1,0 +1,35 @@
+{
+  "id": "newersmbw-summersun",
+  "name": "Newer: Summer Sun",
+  "author": "Newer Team",
+  "game_version": "1.12",
+  "release_version": "1.4.0",
+  "product": "summersun",
+  "game_id": "SMNE01",
+  "project": "projects/nsmbw/recomp-summersun.yml",
+  "generated": "generated-summersun",
+  "build_dir": "build-switch-summersun",
+  "pack": {
+    "folder": "SumSun",
+    "xml": "riivolution/SumSun.xml",
+    "loader": "SumSun/Loader.bin",
+    "version_file": "NewerRes/DLCodeUS_1.bin",
+    "version_size": 8228,
+    "dlcode_addr": "0x80DF8FC0",
+    "newer_fixes": false,
+    "pad_size": 0
+  },
+  "assets": {
+    "nro": "newersmbw-summersun-game.nro",
+    "romfs": "newersmbw-summersun.romfs.zst",
+    "banner": "newersmbw-summersun-banner.png",
+    "symbols": "newersmbw-summersun-debug-symbols.zip"
+  },
+  "nro": "build-switch-summersun/NSMBW.nro",
+  "symbols": "build-switch-summersun/dist/debug-symbols.zip",
+  "romfs_zst": "/tmp/opencode/newersmbw-summersun.romfs.zst",
+  "image": "/tmp/opencode/newersmbw-summersun.romfs",
+  "banner_file": "launcher/assets/banners/newersmbw-summersun.png",
+  "icon_file": "runtime/src/platform/switch/newersmbw-summersun_icon.png",
+  "logo_file": "runtime/src/platform/switch/newersmbw-summersun_logo.png"
+}

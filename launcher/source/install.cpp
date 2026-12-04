@@ -389,6 +389,9 @@ Result InstallGameInner(const GameEntry& entry, const AssetsGame& catalog, ui::P
     if (installed.name.empty()) {
         installed.name = catalog.name;
     }
+    if (installed.author.empty()) {
+        installed.author = catalog.author;
+    }
 
     const bool nro = NeedsNro(entry, catalog, force);
     const bool romfs = NeedsRomfs(entry, catalog, force);

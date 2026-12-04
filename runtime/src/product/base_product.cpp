@@ -22,6 +22,8 @@ constexpr bool kHoliday = kProduct == "holiday";
 constexpr bool kFallingLeaf = kProduct == "fallingleaf";
 // Another Super Mario Bros. Wii, a standalone pack over the vanilla USA base.
 constexpr bool kAnother = kProduct == "another";
+// Newer: Summer Sun, a Newer Team pack over the vanilla USA base.
+constexpr bool kSummerSun = kProduct == "summersun";
 #if defined(MKW_PLATFORM_SWITCH)
 // The launcher gives each game its own folder, so a mod's user data can live
 // directly in data/ like the base game's.
@@ -29,11 +31,13 @@ constexpr std::string_view kNewerUserDataFolder = {};
 constexpr std::string_view kHolidayUserDataFolder = {};
 constexpr std::string_view kFallingLeafUserDataFolder = {};
 constexpr std::string_view kAnotherUserDataFolder = {};
+constexpr std::string_view kSummerSunUserDataFolder = {};
 #else
 constexpr std::string_view kNewerUserDataFolder = "NewerWiiSaveData";
 constexpr std::string_view kHolidayUserDataFolder = "HolidayWiiSaveData";
 constexpr std::string_view kFallingLeafUserDataFolder = "FallingLeafWiiSaveData";
 constexpr std::string_view kAnotherUserDataFolder = "AnotherWiiSaveData";
+constexpr std::string_view kSummerSunUserDataFolder = "SummerSunWiiSaveData";
 #endif
 
 constexpr Descriptor MakeDescriptor() {
@@ -90,6 +94,19 @@ constexpr Descriptor MakeDescriptor() {
             "title/00010000/534d4e45/data/another.sav",
             kAnotherUserDataFolder,
             "game-another",
+        };
+    } else if constexpr (kSummerSun) {
+        return Descriptor{
+            Kind::BaseGame,
+            "Newer: Summer Sun",
+            kGameId,
+            "Newer: Summer Sun for the USA (SMNE01 base)",
+            "NewerRes/DLCodeUS_1.bin",
+            8228,
+            "SumSun",
+            "title/00010000/534d4e45/data/NerSmSn.sav",
+            kSummerSunUserDataFolder,
+            "game-summersun",
         };
     } else {
         return Descriptor{

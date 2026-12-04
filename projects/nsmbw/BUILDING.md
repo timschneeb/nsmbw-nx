@@ -4,6 +4,9 @@ Building it yourself still needs your own **New Super Mario Bros. Wii (USA, SMNE
 extracted with Dolphin's **Extract Entire Disc**. These are the steps and scripts the 0.0.1 release
 was built with, on Windows 10 x64.
 
+Adding another mod, including its product descriptor, launcher metadata and shader cache, is covered
+in [`MODS.md`](MODS.md).
+
 The PowerShell build scripts in [`tools/`](tools) find everything from the repository's own location
 ([`tools/paths.ps1`](tools/paths.ps1)):
 
@@ -221,6 +224,30 @@ python3 launcher/tools/pack_romfs.py _references/Newer_W_Holiday_Special_1.12 \
     /tmp/newersmbw-holiday.romfs --keep
 ```
 
+### Newer: Summer Sun (pack mod)
+
+Summer Sun is another pack over the vanilla USA base. Extract it, normalize the pack's case-sensitive
+paths (`EU/EngEU` to `EU/EngEu`, `sound` to `Sound`), then prelink:
+
+```
+python3 projects/nsmbw/tools/newer_pack_prelink.py /tmp/opencode/summersun-pack \
+    /home/tim/Development/game /home/tim/Development/game-summersun \
+    --pack-folder SumSun --xml riivolution/SumSun.xml --no-newer-fixes
+```
+
+Translate [`recomp-summersun.yml`](recomp-summersun.yml) into `generated-summersun/`, then configure
+with `-DNSMBW_PRODUCT=summersun -DNSMBW_GAME_ID=SMNE01
+-DMKW_GENERATED_DIR=<repo>/generated-summersun`. The runtime product is in
+`src/product/base_product.cpp`; it names the `SumSun` pack, the 8,228-byte DLCode, `NerSmSn.sav` and
+`game-summersun`. The pack image is built from the normalized folder:
+
+```
+python3 launcher/tools/pack_romfs.py /tmp/opencode/summersun-pack \
+    /tmp/newersmbw-summersun.romfs --keep
+```
+
+The full recipe, including the launcher manifest and shader cache, is in [`MODS.md`](MODS.md).
+
 ### Switch: RomFS pack and shared base
 
 For the launcher, the pack folder is packed as one Nintendo RomFS image and zstd-compressed:
@@ -245,9 +272,10 @@ game versions (`1.0.0`, `1.30`, `1.12`) for updates; it is generated from the bu
 mod manifests with `launcher/tools/package_release.py`, and its mod entries point at the modules
 release with their banners.
 
-The base game, Newer and Holiday Special use separate translation folders, `generated/`,
-`generated-newer/` and `generated-holiday/`. Configure each runtime build with
-`-DMKW_GENERATED_DIR=<repo>/generated...`; the first build after a switch recompiles most shards.
+The base game and each mod use separate translation folders, `generated/`, `generated-newer/`,
+`generated-holiday/`, `generated-fallingleaf/`, `generated-another/` and `generated-summersun/`.
+Configure each runtime build with `-DMKW_GENERATED_DIR=<repo>/generated...`; the first build after
+a switch recompiles most shards.
 
 Things that are specific to Newer:
 

@@ -227,19 +227,15 @@ void MainMenu::RefreshBanners() {
     }
 
     std::map<std::string, BannerImage> next;
-    for (const auto& [id, catalog] : m_assets.games) {
-        if (!catalog.banner.Valid()) {
-            continue;
-        }
-        const auto path = BannerPath(id, catalog.banner);
+    const auto load = [&](const std::string& id, const std::string& path) {
         std::error_code ec;
         if (!std::filesystem::is_regular_file(path, ec) || ec) {
-            continue;
+            return;
         }
 
         const auto file_size = static_cast<long long>(std::filesystem::file_size(path, ec));
         if (ec) {
-            continue;
+            return;
         }
         std::error_code time_ec;
         const auto stamp = std::filesystem::last_write_time(path, time_ec);
@@ -249,25 +245,38 @@ void MainMenu::RefreshBanners() {
         if (current != m_banners.end() && current->second.file_size == file_size &&
             current->second.mtime == mtime) {
             next[id] = current->second;
-            continue;
+            return;
         }
 
         const int image = nvgCreateImage(App::GetVg(), path.c_str(), 0);
         if (image <= 0) {
             log_write("[menu] cannot decode banner %s\n", path.c_str());
-            continue;
+            return;
         }
         int width = 0;
         int height = 0;
         nvgImageSize(App::GetVg(), image, &width, &height);
         if (width <= 0 || height <= 0) {
             nvgDeleteImage(App::GetVg(), image);
-            continue;
+            return;
         }
         if (current != m_banners.end() && current->second.image > 0) {
             m_banner_discard_pending.push_back(current->second.image);
         }
         next[id] = BannerImage{image, width, height, file_size, mtime};
+    };
+
+    for (const auto& [id, catalog] : m_assets.games) {
+        if (catalog.banner.Valid()) {
+            load(id, BannerPath(id, catalog.banner));
+        }
+    }
+    // A manual install keeps its banner beside the launcher, outside the catalogue.
+    for (const auto& entry : m_rows) {
+        if (!next.contains(entry.id)) {
+            load(entry.id,
+                 (std::filesystem::path(BannersDirectory()) / (entry.id + ".png")).string());
+        }
     }
 
     for (const auto& [id, banner] : m_banners) {

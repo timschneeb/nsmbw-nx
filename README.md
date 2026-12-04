@@ -11,7 +11,7 @@ A native port of New Super Mario Bros. Wii for the Nintendo Switch made with
 static recompilation. 
 This version has been specifically optimized for the Nintendo Switch and runs well at stock CPU clock speed, though a moderate overclock is recommended for stable 60fps in heavier levels.
 
-Newer Super Mario Bros. Wii and Newer Holiday Special are supported too. They install from the launcher and share the base disc.
+Newer Super Mario Bros. Wii, Newer: Holiday Special, Newer: Falling Leaf and Another Super Mario Bros. Wii are supported too. They install from the launcher and share the base disc. Newer: Summer Sun is built locally and joins the catalogue in a later release.
 
 > [!NOTE]
 > **This port is directly based on [WitherBlitz](https://github.com/WitherBlitz)'s NSMBW recomp for PC and Android: https://github.com/WitherBlitz/NSMB-Wii-Recompilation**
@@ -51,7 +51,7 @@ Newer Super Mario Bros. Wii and Newer Holiday Special are supported too. They in
 ## Features
 
 * Launcher with the game catalogue, downloads, per-game updates and Update all
-* Newer Super Mario Bros. Wii and Newer Holiday Special installed from the launcher, sharing the base disc
+* Newer Super Mario Bros. Wii, Holiday Special, Falling Leaf, Another and Summer Sun, sharing the base disc
 * Display styles: Detail, Banner Grid and Detail Grid
 * Per-game home menu icons and launcher banners
 * Version-only update detection with **Update available** chips
@@ -103,7 +103,7 @@ page.
    base game to `/switch/nsmbw/discs/SMNE01/` on first start.
 4. Open 'NSMBW Launcher' in the hbmenu.
 5. Optional: Open the `Download community mods & games` row to fetch the catalogue and install mods
-   such as Newer and Holiday Special. Press Minus to open Settings for Update all and Check launcher update. Mods reuse
+   such as Newer, Holiday Special, Falling Leaf and Another. Press Minus to open Settings for Update all and Check launcher update. Mods reuse
    `discs/SMNE01` and keep their data in `games/<id>/data/`. [Mods can also be manually installed.](https://github.com/timschneeb/nsmbw-nx-modules/#manual-installation)
 6. Consider overclocking if you're planning to increase resolution or using the HD texture pack. See [Performance and overclocking](#performance-and-overclocking). The NewerSMBW mod has performance issues in some later levels, so a high overclock and FPS limit is needed in some parts. This will be fixed in the future.
 
@@ -121,13 +121,20 @@ page.
 </p>
 
 `/switch/nsmbw/launcher.nro` is the entry point. It lists installed games under
-`/switch/nsmbw/games/`, downloads the catalogue, installs Newer and Holiday Special, checks for updates and chainloads
+`/switch/nsmbw/games/`, downloads the catalogue, installs Newer, Holiday Special, Falling Leaf and Another, checks for updates and chainloads
 the selected game. The games are separate NROs, which allows you to create direct forwarders for them using an app like Sphaira.
 
 ### Newer Holiday Special
 
 The Holiday Special pack (v1.12) installs from the launcher like Newer and uses the same base disc.
 It keeps its saves under `games/newersmbw-holiday/data/`.
+
+### Newer: Summer Sun
+
+Summer Sun is a Newer Team pack over the same base disc. The local build is installed manually for
+now: copy `game.nro` and `assets.romfs` to `games/newersmbw-summersun/`. It keeps its saves under
+`games/newersmbw-summersun/data/`. The build steps are in
+[`projects/nsmbw/MODS.md`](projects/nsmbw/MODS.md).
 
 ## Performance and overclocking
 
@@ -252,6 +259,7 @@ the generated translation folders.
 
 - The launcher: [`launcher/README.md`](launcher/README.md).
 - The runtime and Newer: [`projects/nsmbw/BUILDING.md`](projects/nsmbw/BUILDING.md).
+- Adding a new mod, including shader caches: [`projects/nsmbw/MODS.md`](projects/nsmbw/MODS.md).
 - Release packaging: [`launcher/tools/package_release.py`](launcher/tools/package_release.py).
 - The NSMBW project: [`projects/nsmbw`](projects/nsmbw) (translator config, function map, tools).
 - The runtime, retargeted from Mario Kart Wii to NSMBW: [`runtime`](runtime).

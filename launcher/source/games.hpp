@@ -25,6 +25,7 @@ struct InstalledComponent {
 
 struct Installed {
     std::string name;
+    std::string author;
     InstalledComponent nro;
     InstalledComponent romfs;
     bool present{};

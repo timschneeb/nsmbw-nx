@@ -153,6 +153,11 @@ auto ReadInstalled(const std::string& dir) -> Installed {
             installed.name = yyjson_get_str(name);
         }
 
+        yyjson_val* author = yyjson_obj_get(root, "author");
+        if (yyjson_is_str(author)) {
+            installed.author = yyjson_get_str(author);
+        }
+
         yyjson_val* components = yyjson_obj_get(root, "components");
         if (yyjson_is_obj(components)) {
             ReadInstalledComponent(yyjson_obj_get(components, "nro"), installed.nro);
@@ -182,6 +187,7 @@ Result WriteInstalled(const std::string& dir, const Installed& installed) {
                "\", \"size\": " + std::to_string(component.size) + " }";
     };
     text += "  \"name\": \"" + JsonEscape(installed.name) + "\",\n";
+    text += "  \"author\": \"" + JsonEscape(installed.author) + "\",\n";
     text += "  \"components\": {\n";
     text += "    \"nro\": " + component_json(installed.nro) + ",\n";
     text += "    \"romfs\": " + component_json(installed.romfs) + "\n";
@@ -231,6 +237,7 @@ auto ScanGames(const Assets& assets) -> std::vector<GameEntry> {
         entry.id = id;
         entry.dir = it->path().string();
         entry.name = installed.name.empty() ? DefaultName(id) : installed.name;
+        entry.author = installed.author;
         entry.nro_path = (it->path() / "game.nro").string();
         entry.romfs_path = (it->path() / "assets.romfs").string();
         entry.installed = IsFile(entry.nro_path);
