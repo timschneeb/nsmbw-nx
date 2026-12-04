@@ -1823,6 +1823,7 @@ void ApplyInputBlockState() {
 } // namespace
 
 void InitializeRuntimeSettings() noexcept {
+    PromptStyle::SetMode(PromptStyle::ModeFromName(RuntimeConfigFile::ButtonPrompts()));
     PAD_HLE_SetRumbleEnabled(g_rumbleEnabled);
     InputBindings::Reload();
     controller_mapping_wizard::LoadPersistedMappings();

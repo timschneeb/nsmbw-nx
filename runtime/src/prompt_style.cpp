@@ -17,16 +17,32 @@ namespace PromptStyle {
 namespace {
 
 std::atomic<uint8_t> g_style{static_cast<uint8_t>(Style::Wii)};
+std::atomic<uint8_t> g_mode{static_cast<uint8_t>(Mode::Auto)};
 std::atomic<uint32_t> g_generation{0};
+
+constexpr std::array<const char*, 4> kModeNames{"auto", "wii", "keyboard", "controller"};
+constexpr std::array<const char*, 4> kModeLabels{"Auto", "Wii Remote", "Keyboard", "Controller"};
+constexpr std::array<const char*, 3> kStyleNames{"Wii Remote", "keyboard", "controller"};
+
+Style StyleFor(Mode mode) {
+    switch (mode) {
+    case Mode::Keyboard: return Style::Keyboard;
+    case Mode::Controller: return Style::Controller;
+    default: return Style::Wii;
+    }
+}
 
 void Set(Style style, const char* why) {
     const auto value = static_cast<uint8_t>(style);
     if (g_style.exchange(value, std::memory_order_acq_rel) == value) {
         return;
     }
+    // A pinned style keeps tracking the input without changing what is drawn, so Auto resumes with it.
+    if (GetMode() != Mode::Auto) {
+        return;
+    }
     g_generation.fetch_add(1, std::memory_order_acq_rel);
-    static const char* const kNames[] = {"Wii Remote", "keyboard", "controller"};
-    RT_LOGF(RT_TAG_RUNTIME, "button prompts: %s (%s)\n", kNames[value], why);
+    RT_LOGF(RT_TAG_RUNTIME, "button prompts: %s (%s)\n", kStyleNames[value], why);
 }
 
 // The window's own keys: they never change the prompts.
@@ -65,11 +81,48 @@ Style Current() noexcept {
     if (pinned >= 0) {
         return static_cast<Style>(pinned);
     }
-    return static_cast<Style>(g_style.load(std::memory_order_acquire));
+    const Mode mode = GetMode();
+    return mode == Mode::Auto ? static_cast<Style>(g_style.load(std::memory_order_acquire)) : StyleFor(mode);
 }
 
 uint32_t Generation() noexcept {
     return g_generation.load(std::memory_order_acquire);
+}
+
+Mode GetMode() noexcept {
+    return static_cast<Mode>(g_mode.load(std::memory_order_acquire));
+}
+
+void SetMode(Mode mode) noexcept {
+    const Style before = Current();
+    g_mode.store(static_cast<uint8_t>(mode), std::memory_order_release);
+    const Style after = Current();
+    if (after == before) {
+        return;
+    }
+    g_generation.fetch_add(1, std::memory_order_acq_rel);
+    RT_LOGF(RT_TAG_RUNTIME, "button prompts: %s (%s)\n",
+            kStyleNames[static_cast<uint8_t>(after)],
+            mode == Mode::Auto ? "auto" : "pinned in the settings");
+}
+
+Mode ModeFromName(std::string_view name) noexcept {
+    for (std::size_t index = 0; index < kModeNames.size(); ++index) {
+        if (name == kModeNames[index]) {
+            return static_cast<Mode>(index);
+        }
+    }
+    return Mode::Auto;
+}
+
+const char* ModeName(Mode mode) noexcept {
+    const auto index = static_cast<std::size_t>(mode);
+    return index < kModeNames.size() ? kModeNames[index] : kModeNames[0];
+}
+
+const char* ModeLabel(Mode mode) noexcept {
+    const auto index = static_cast<std::size_t>(mode);
+    return index < kModeLabels.size() ? kModeLabels[index] : kModeLabels[0];
 }
 
 void OnSdlEvent(const SDL_Event& event) noexcept {

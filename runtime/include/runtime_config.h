@@ -95,6 +95,9 @@ struct RuntimeUserConfig {
     // permitted on Linux), the game's own Wii Remote stack drives real Wii Remotes through it as on a Wii,
     // speaker included (bt_passthrough.h); "auto" uses one when there is one. Read once at startup.
     std::optional<std::string> bluetoothPassthrough;
+    // NSMBW: [input] button_prompts, which buttons the game's on-screen prompts show: "auto" (the
+    // input last used), "wii" (the game's own icons), "keyboard" or "controller".
+    std::optional<std::string> buttonPrompts;
     // Accelerometer zero-point correction for the Bluetooth Wii Remote, in g and in
     // SDL's sensor frame (x right, y out of the button face, z towards the user).
     // SDL's Wii driver falls back to a nominal zero point when its read of the
@@ -239,6 +242,12 @@ inline bool IsSupportedDisplayMode(std::string_view value) {
     static constexpr std::array<std::string_view, 3> values{
         "windowed", "borderless", "exclusive",
     };
+    return std::find(values.begin(), values.end(), value) != values.end();
+}
+
+// NSMBW: [input] button_prompts, the buttons the game's on-screen prompts show (prompt_style.h).
+inline bool IsSupportedButtonPrompts(std::string_view value) {
+    static constexpr std::array<std::string_view, 4> values{"auto", "wii", "keyboard", "controller"};
     return std::find(values.begin(), values.end(), value) != values.end();
 }
 
@@ -555,6 +564,10 @@ inline void EnsureConfigFile() {
               "# to WiiCompiled's Discord application ID for basic base-game presence.\n"
               "enabled = true\n"
               "# client_id = \"123456789012345678\"\n\n"
+              "[input]\n"
+              "# Which buttons the game's on-screen prompts show: auto (the input last\n"
+              "# used), wii (the original icons), keyboard or controller.\n"
+              "# button_prompts = \"auto\"\n\n"
               "[paths]\n"
               "# dvd_root = \"D:\\\\Games\\\\NSMBW\"\n"
               "# nand_root = \"D:\\\\WiiNand\"\n"
@@ -788,6 +801,10 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     if (auto value = FindConfigValue<std::string>(document, "input", "bluetooth_passthrough");
         value && (*value == "auto" || *value == "on" || *value == "off")) {
         config.bluetoothPassthrough = *value;
+    }
+    if (auto value = FindConfigValue<std::string>(document, "input", "button_prompts");
+        value && IsSupportedButtonPrompts(*value)) {
+        config.buttonPrompts = *value;
     }
     config.wiiAccelOffsetX = FindConfigValue<double>(document, "controller", "wii_accel_offset_x");
     config.wiiAccelOffsetY = FindConfigValue<double>(document, "controller", "wii_accel_offset_y");
@@ -1491,6 +1508,19 @@ inline bool SetBluetoothPassthroughMode(const std::string& value) {
     }
     Mutable().bluetoothPassthrough = value;
     return WriteSetting("input", "bluetooth_passthrough", FormatString(value));
+}
+
+// NSMBW: [input] button_prompts (prompt_style.h); "auto" follows the input last used.
+inline std::string ButtonPrompts() {
+    return Get().buttonPrompts.value_or("auto");
+}
+
+inline bool SetButtonPrompts(const std::string& value) {
+    if (!IsSupportedButtonPrompts(value)) {
+        return false;
+    }
+    Mutable().buttonPrompts = value;
+    return WriteSetting("input", "button_prompts", FormatString(value));
 }
 
 // Wii Remote accelerometer zero-point correction (g, SDL sensor frame); all zero

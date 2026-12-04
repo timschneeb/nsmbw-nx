@@ -69,6 +69,7 @@ Newer Super Mario Bros. Wii and Newer Holiday Special are supported too. They in
   * No Time Limit (also hides the timer)
   * Infinite Lives cheat
   * Power-Up cheat
+  * 'Button Prompts' setting: Auto, Wii Remote, Keyboard or Controller
 
 ## Requirements
 

@@ -1652,10 +1652,10 @@ constexpr bool kFullscreenRow = false;
 #else
 constexpr bool kFullscreenRow = true;
 #endif
-constexpr int kVideoResolution = 1, kVideoAspect = 2;  // Display
-constexpr int kVideoFullscreen = kFullscreenRow ? 3 : -1;
-constexpr int kVideoVSync = kVSyncRow ? (kFullscreenRow ? 4 : 3) : -1;
-constexpr int kVideoGraph = 3 + (kFullscreenRow ? 1 : 0) + (kVSyncRow ? 1 : 0);
+constexpr int kVideoResolution = 1, kVideoAspect = 2, kVideoPrompts = 3;  // Display
+constexpr int kVideoFullscreen = kFullscreenRow ? 4 : -1;
+constexpr int kVideoVSync = kVSyncRow ? (kFullscreenRow ? 5 : 4) : -1;
+constexpr int kVideoGraph = 4 + (kFullscreenRow ? 1 : 0) + (kVSyncRow ? 1 : 0);
 constexpr int kVideoShaderStatus = kVideoGraph + 1;
 constexpr int kDisplayLast = kVideoShaderStatus;  // the window closes from its prompt line, not an OK button
 constexpr int kVideoRenderer = 1, kVideoCoins = 2, kVideoDepthBlur = 3, kVideoBatterySaver = 4;  // Graphics
@@ -1850,6 +1850,26 @@ void OpenAspectDropdown() {
                      settings_overlay::SetAspect(choices[static_cast<size_t>(i)].mode);
                      g_settingsChanged = true;
                  });
+}
+
+// The prompt styles the Display tab offers, in Mode order (prompt_style.h).
+constexpr int kPromptModeCount = 4;
+
+void OpenPromptDropdown() {
+    std::vector<std::string> labels;
+    for (int i = 0; i < kPromptModeCount; ++i) {
+        labels.push_back(UiText::Tr(PromptStyle::ModeLabel(static_cast<PromptStyle::Mode>(i))));
+    }
+    const int current = static_cast<int>(PromptStyle::ModeFromName(RuntimeConfigFile::ButtonPrompts()));
+    OpenDropdown(kVideoPrompts, g_videoRowY[kVideoPrompts], g_videoRowH, std::move(labels), current, [](int i) {
+        if (i < 0 || i >= kPromptModeCount) {
+            return;
+        }
+        const auto mode = static_cast<PromptStyle::Mode>(i);
+        RuntimeConfigFile::SetButtonPrompts(PromptStyle::ModeName(mode));
+        PromptStyle::SetMode(mode);
+        g_settingsChanged = true;  // Android: the app keeps it
+    });
 }
 
 // The highlighted file is the one being played once it's picked (gameplay_options.cpp).
@@ -2333,8 +2353,8 @@ void DrawTouchControlsTab(const Canvas& c) {
     HelpLine(c, note);
 }
 
-// The Display tab: Resolution and Aspect Ratio (dropdowns), Fullscreen (desktop), V-Sync (Windows and
-// Android) and the Performance Monitor.
+// The Display tab: Resolution, Aspect Ratio and Button Prompts (dropdowns), Fullscreen (desktop), V-Sync
+// (Windows and Android) and the Performance Monitor.
 void DrawDisplayTab(const Canvas& c) {
     SettingsRows rows(c, kDisplayRows);
     const std::vector<float> scales = ResolutionChoices();
@@ -2344,6 +2364,9 @@ void DrawDisplayTab(const Canvas& c) {
     const int aspectIndex = AspectIndex(aspects);
     rows.AddDropdown("Aspect Ratio", aspectIndex >= 0 ? aspects[static_cast<size_t>(aspectIndex)].label : "Custom",
                      kVideoAspect);
+    rows.AddDropdown("Button Prompts",
+                     UiText::Tr(PromptStyle::ModeLabel(PromptStyle::ModeFromName(RuntimeConfigFile::ButtonPrompts()))),
+                     kVideoPrompts);
     if (kFullscreenRow) {
         // On / Off like V-Sync: On is Borderless (F11); Exclusive (Config.toml) shows as On too.
         rows.AddToggle("Fullscreen", settings_overlay::Fullscreen() != 0, kVideoFullscreen);
@@ -2407,6 +2430,7 @@ void DrawDisplayTab(const Canvas& c) {
                                                    : "Off: the game plays in a window.";
     const char* note = g_ui.cursor == 0                  ? TabHelp()
                        : g_ui.cursor == kVideoFullscreen ? fullscreenNote
+                       : g_ui.cursor == kVideoPrompts ? "What the game's button icons show: Auto follows the input last used."
                        : g_ui.cursor == kVideoGraph ? "Shows the FPS and each frame's time at the top right; left and right set its size."
                        : g_ui.cursor == kVideoShaderStatus ? "Shows how many shaders are still compiling at the top left."
                        : g_ui.cursor == kVideoVSync ? "No tearing: frames wait for the display, the game keeps its pace."
@@ -2898,6 +2922,8 @@ void HandleSettingsInput(bool left, bool right, bool up, bool down, bool confirm
             OpenResolutionDropdown();
         } else if (cursor == kVideoAspect && confirm) {
             OpenAspectDropdown();
+        } else if (cursor == kVideoPrompts && confirm) {
+            OpenPromptDropdown();
         } else if (cursor == kVideoFullscreen && (confirm || left || right)) {
             // On (Borderless) <-> Off, with the file select's sound.
             settings_overlay::SetFullscreen(settings_overlay::Fullscreen() != 0 ? 0 : 1);

@@ -42,5 +42,16 @@ int main() {
         if (!Require(config.remoteActions[2] == std::optional<std::string>{"unmapped"},
                      "shake binding was not loaded")) return 1;
     }
+    {
+        std::istringstream input("[input]\nbutton_prompts = \"wii\"\n");
+        const RuntimeUserConfig config = RuntimeConfigFile::ParseConfig(input, "prompts.toml");
+        if (!Require(config.buttonPrompts == std::optional<std::string>{"wii"},
+                     "valid button prompts setting was not loaded")) return 1;
+    }
+    {
+        std::istringstream input("[input]\nbutton_prompts = \"gamecube\"\n");
+        const RuntimeUserConfig config = RuntimeConfigFile::ParseConfig(input, "prompts-invalid.toml");
+        if (!Require(!config.buttonPrompts, "invalid button prompts setting was accepted")) return 1;
+    }
     return 0;
 }
