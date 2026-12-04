@@ -1,4 +1,3 @@
-
 # New Super Mario Bros. Wii for Nintendo Switch (Recomp)
 
 <p align="center">

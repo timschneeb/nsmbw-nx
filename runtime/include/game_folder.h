@@ -53,9 +53,10 @@ const std::string& StartupProblem();
 // be used" when a folder or image is there and was rejected.
 const char* StartupProblemTitle();
 
-// Whether the game being played is the original, unchanged: a retail disc ID (SMNE01, SMNP01,
-// SMNJ01) and the main.dol that disc came with. A modded disc (Newer and the like) isn't. Worked out
-// once, at the first call (main.cpp makes it at startup, once the folder is known).
+// Whether the game being played is the original: a retail disc ID (SMNE01, SMNP01), read from
+// sys/boot.bin. A modded disc with its own ID (Newer and the like) isn't. The disc's main.dol isn't
+// asked (game_folder.cpp says why). Worked out once, at the first call (main.cpp makes it at startup,
+// once the folder is known).
 bool RetailDisc();
 
 } // namespace GameFolder

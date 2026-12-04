@@ -15,12 +15,6 @@
 // bytes with a 64-bit XXH3 digest (see GxDisplayListScanCache::CanReuse).
 #include <xxhash.h>
 
-#if defined(__GNUC__) || defined(__clang__)
-#define MKW_PREFETCH(p) __builtin_prefetch(p)
-#else
-#define MKW_PREFETCH(p) ((void)0)
-#endif
-
 namespace aurora::gx::fifo {
 bool in_display_list();
 bool submit_raw_draw(GXPrimitive prim, GXVtxFmt fmt, const uint8_t* vertices, uint16_t vtxCount,
