@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "recomp_version": "1.3.0",
+  "recomp_version": "1.4.0",
   "launcher": {
     "version": "1.0.0",
     "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.1.0/launcher.nro",
@@ -12,12 +12,12 @@
       "name": "New Super Mario Bros. Wii",
       "components": {
         "nro": {
-          "recomp_version": "1.1.0",
+          "recomp_version": "1.4.0",
           "game_version": "1.0.0",
           "region": "U",
-          "sha256": "1508369e42ce9f22cd0726a8ebb7634a4e3638bbc2af0a09be5cb3841ce90624",
-          "size": 95429167,
-          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.1.0/vanilla-game.nro"
+          "sha256": "cf0bce0bd51dc31e9342f7bc9196d0b1ccbc6f39dbe37ac441b3f7c720dad199",
+          "size": 95420975,
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/vanilla-game.nro"
         }
       },
       "author": "Nintendo"
@@ -26,12 +26,12 @@
       "name": "Newer Super Mario Bros. Wii",
       "components": {
         "nro": {
-          "recomp_version": "1.1.0",
+          "recomp_version": "1.4.0",
           "game_version": "1.30",
           "region": "U",
-          "sha256": "244a1a387e2c913046060bbdb898b93a85282146dd193735ad70c0489f6273b5",
-          "size": 101236517,
-          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.1.0/newersmbw-game.nro"
+          "sha256": "0c5b09a458c6a23cffcf446fb2be9945fdb5588e9438033eaa87b3817160f561",
+          "size": 101240613,
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/newersmbw-game.nro"
         },
         "romfs": {
           "game_version": "1.30",
@@ -50,44 +50,16 @@
         "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.1.0/newersmbw-banner.png"
       }
     },
-    "newersmbw-holiday": {
-      "name": "Newer: Holiday Special",
-      "components": {
-        "nro": {
-          "recomp_version": "1.2.0",
-          "game_version": "1.12",
-          "region": "U",
-          "sha256": "79e506a1fcdba3853ca90fac953f6132dee82308992460f0b8645ac00f2d3722",
-          "size": 98339148,
-          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.2.0/newersmbw-holiday-game.nro"
-        },
-        "romfs": {
-          "game_version": "1.12",
-          "region": "U",
-          "sha256": "d8264ee8406cf09aef0e512a54ef79a958cfd572c3e72a727b5c02c050f27f15",
-          "size": 57030059,
-          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.2.0/newersmbw-holiday.romfs.zst",
-          "image_sha256": "e9d10d00e122b207aebb3db82bd2e04145071726d78b6589a873af6fb230378d",
-          "image_size": 72980284
-        }
-      },
-      "author": "Newer Team",
-      "banner": {
-        "sha256": "2510005d3884c3db8f3d32e0d5504617b3e2ed845cc57531cb95fb1ea4e17ed7",
-        "size": 301422,
-        "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.2.0/newersmbw-holiday-banner.png"
-      }
-    },
     "another": {
       "name": "Another Super Mario Bros. Wii",
       "components": {
         "nro": {
-          "recomp_version": "1.3.0",
+          "recomp_version": "1.4.0",
           "game_version": "3.2",
           "region": "U",
-          "sha256": "34ad156ff8e632b3a4e47eb6d95329cdd47deb7119f512cc754898260563c6b3",
+          "sha256": "02b00e3d0efce07b04c218c95218aa441f4d233fedb8a57d72bbb847a88fe285",
           "size": 98053507,
-          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.3.0/another-game.nro"
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/another-game.nro"
         },
         "romfs": {
           "game_version": "3.2",
@@ -110,12 +82,12 @@
       "name": "Newer: Falling Leaf",
       "components": {
         "nro": {
-          "recomp_version": "1.3.0",
+          "recomp_version": "1.4.0",
           "game_version": "1.12",
           "region": "U",
-          "sha256": "60406049ccdbbfb5118ea9afbd5405237af813bc7528afb6e966cbec089160b7",
-          "size": 100439334,
-          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.3.0/newersmbw-fallingleaf-game.nro"
+          "sha256": "0a3a6524f87a73444a6dfd03e4f3cd51444d26161d5a9ee2e22378ca3f39abc9",
+          "size": 100443430,
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/newersmbw-fallingleaf-game.nro"
         },
         "romfs": {
           "game_version": "1.12",
@@ -132,6 +104,62 @@
         "sha256": "8d6af403a1fad41ff971559fe9b81ec52ccf35e424813890139270cc58178c88",
         "size": 62888,
         "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.3.0/newersmbw-fallingleaf-banner.png"
+      }
+    },
+    "newersmbw-holiday": {
+      "name": "Newer: Holiday Special",
+      "components": {
+        "nro": {
+          "recomp_version": "1.4.0",
+          "game_version": "1.12",
+          "region": "U",
+          "sha256": "dc8524957a4daf71bf27db35dd1b426c8486c6fcc01aa7b9ca4091903e6d78b1",
+          "size": 98343244,
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/newersmbw-holiday-game.nro"
+        },
+        "romfs": {
+          "game_version": "1.12",
+          "region": "U",
+          "sha256": "d8264ee8406cf09aef0e512a54ef79a958cfd572c3e72a727b5c02c050f27f15",
+          "size": 57030059,
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.2.0/newersmbw-holiday.romfs.zst",
+          "image_sha256": "e9d10d00e122b207aebb3db82bd2e04145071726d78b6589a873af6fb230378d",
+          "image_size": 72980284
+        }
+      },
+      "author": "Newer Team",
+      "banner": {
+        "sha256": "2510005d3884c3db8f3d32e0d5504617b3e2ed845cc57531cb95fb1ea4e17ed7",
+        "size": 301422,
+        "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.2.0/newersmbw-holiday-banner.png"
+      }
+    },
+    "newersmbw-summersun": {
+      "name": "Newer: Summer Sun",
+      "components": {
+        "nro": {
+          "recomp_version": "1.4.0",
+          "game_version": "1.12",
+          "region": "U",
+          "sha256": "d7d3c3d9952c5c88f8242db43aa2cbfa20827d5c945894739359774ec0920ae1",
+          "size": 98308830,
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/newersmbw-summersun-game.nro"
+        },
+        "romfs": {
+          "game_version": "1.12",
+          "region": "U",
+          "sha256": "89c17dbb1c4569c816c058f1df7c09528c0a26549eecbe1e511ec836131b3b89",
+          "size": 118559684,
+          "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/newersmbw-summersun.romfs.zst",
+          "image_sha256": "6bc384277ce99808c9e59aa31fb56c6a011063935f62378df8b03721fce4234b",
+          "image_size": 147471396
+        }
+      },
+      "author": "Newer Team",
+      "banner": {
+        "sha256": "5a7aae069bb2fc1bbe17e6eb591fa84d4bb181c0b21f08a7b9c2340fc92a38a4",
+        "size": 211491,
+        "url": "https://github.com/timschneeb/nsmbw-nx-modules/releases/download/v1.4.0/newersmbw-summersun-banner.png"
       }
     }
   }

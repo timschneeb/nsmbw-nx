@@ -315,7 +315,7 @@ reads the version from the NRO. With one, it can show the mod's version and upda
   "name": "Newer: Summer Sun",
   "author": "Newer Team",
   "components": {
-    "nro": { "recomp_version": "1.3.0", "game_version": "1.12", "region": "U",
+    "nro": { "recomp_version": "1.4.0", "game_version": "1.12", "region": "U",
              "sha256": "<nro sha256>", "size": 123 },
     "romfs": { "recomp_version": "", "game_version": "1.12", "region": "U",
                "sha256": "<image sha256>", "size": 456 }

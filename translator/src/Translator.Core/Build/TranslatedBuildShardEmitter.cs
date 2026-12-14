@@ -18,7 +18,8 @@ public sealed record TranslatedBuildShardOptions(
     int BaseShardCount = 72,
     int ModShardCount = 48,
     int RegistrationShardCount = 16,
-    RuntimeNativeIndex? NativeIndex = null);
+    RuntimeNativeIndex? NativeIndex = null,
+    uint ModuleCodeBase = 0);
 
 /// <summary>
 /// Per-shard compile-cost spread for one partition. Frozen membership does not
@@ -150,7 +151,11 @@ public static partial class TranslatedBuildShardEmitter
         }
         var nativeOverrides = ReadNativeOverrides(options.NativeSourceDirectory, options.NativeIndex);
         var retroEntries = ReadResolvedProfile(options.RetroResolvedProfilePath);
-        var baseRecords = ReadBaseFunctions(metadata, options.BaseFunctionsDirectory, baseSourceBundle);
+        var baseRecords = ReadBaseFunctions(
+            metadata,
+            options.BaseFunctionsDirectory,
+            baseSourceBundle,
+            options.ModuleCodeBase);
         foreach (var record in baseRecords)
         {
             record.ExcludedByNativeOverride = nativeOverrides.TranslationExclusions.Contains(record.Address);
@@ -301,7 +306,8 @@ public static partial class TranslatedBuildShardEmitter
     private static IReadOnlyList<FunctionRecord> ReadBaseFunctions(
         BaseTranslationOutputMetadata metadata,
         string functionsDirectory,
-        TranslationSourceBundle? sourceBundle)
+        TranslationSourceBundle? sourceBundle,
+        uint moduleCodeBase)
     {
         var root = Path.GetFullPath(functionsDirectory);
         var records = new List<FunctionRecord>(metadata.Functions.Count);
@@ -339,13 +345,26 @@ public static partial class TranslatedBuildShardEmitter
                 : (item.EntryPoint, item.Build.Symbol, item.Build.PreservesNonvolatileFprs, item.Build.NonvolatileFprWriteMask);
             if (registration.Address != item.EntryPoint)
                 throw new InvalidDataException($"Base registration address mismatch in '{path}'.");
+            var sourceFingerprint = item.Sha256;
+            var sourceSize = item.Size;
+            if (source is not null && item.EntryPoint < moduleCodeBase)
+            {
+                var rewritten = TailHookFrameRestorer.Apply(source, moduleCodeBase);
+                if (!ReferenceEquals(rewritten, source))
+                {
+                    source = rewritten;
+                    var bytes = Encoding.UTF8.GetBytes(source);
+                    sourceFingerprint = ChecksumUtilities.Sha256Hex(bytes);
+                    sourceSize = bytes.LongLength;
+                }
+            }
             var record = CreateRecord(
                 registration.Address,
                 registration.Symbol,
                 registration.Symbol,
                 path,
-                item.Sha256,
-                item.Size,
+                sourceFingerprint,
+                sourceSize,
                 "base",
                 0,
                 0,

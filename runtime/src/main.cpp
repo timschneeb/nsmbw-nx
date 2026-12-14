@@ -24,6 +24,7 @@
 #include <vector>
 
 #include <sys/stat.h>
+#include <fcntl.h>
 
 #if !defined(_WIN32)
 #include <unistd.h>
@@ -255,6 +256,12 @@ std::string g_lastEntryLabel;
 std::atomic_bool g_auroraInitialized{false};
 std::atomic_flag g_abortSignalHandled = ATOMIC_FLAG_INIT;
 std::atomic_bool g_fatalErrorReported{false};
+std::atomic_bool g_crashArtifactWritten{false};
+#if defined(MKW_PLATFORM_SWITCH)
+// Cached so the abort/exit interposer can write a file without allocating.
+char g_runLogDirectoryPath[256] = {};
+std::atomic_bool g_runLogDirectoryPathReady{false};
+#endif
 std::atomic_bool g_fatalPopupShown{false};
 std::atomic<int> g_lastExitCode{0};
 std::atomic_bool g_exitCodeSet{false};
@@ -324,6 +331,13 @@ const std::filesystem::path& GetRunLogDirectory() {
              << "_" << secs << "_pid" << pid;
         const std::filesystem::path directory = logRoot / name.str();
         std::filesystem::create_directories(directory, ec);
+#if defined(MKW_PLATFORM_SWITCH)
+        const std::string pathUtf8 = RuntimeConfigFile::PathToUtf8(directory);
+        if (!pathUtf8.empty() && pathUtf8.size() < sizeof(g_runLogDirectoryPath)) {
+            std::memcpy(g_runLogDirectoryPath, pathUtf8.c_str(), pathUtf8.size() + 1);
+            g_runLogDirectoryPathReady.store(true, std::memory_order_release);
+        }
+#endif
         return directory;
     }();
     return runDirectory;
@@ -864,6 +878,7 @@ void WriteFatalLogImpl(std::string_view reason, std::string_view extraDetails = 
     }
 
     out.flush();
+    g_crashArtifactWritten.store(true, std::memory_order_release);
     RT_LOG(RT_TAG_RUNTIME) << "crash artifacts written to "
                            << RuntimeConfigFile::PathToUtf8(runDirectory) << std::endl;
 }
@@ -1507,7 +1522,120 @@ void AbortSignalHandler(int signum) {
     std::_Exit(EXIT_FAILURE);
 }
 
+#if defined(MKW_PLATFORM_SWITCH)
+// Horizon turns an unhandled abort or a nonzero process exit into the generic
+// "software was closed" screen and does not leave a creport. Write the same
+// artifacts as the other fatal paths before the process goes away.
+std::atomic_bool g_switchExitReportAttempted{false};
+
+// Must not allocate: abort() can be called from dlmalloc while its lock is held.
+void WriteMinimalSwitchCrash(const char* reason, const char* details) noexcept {
+    if (!g_runLogDirectoryPathReady.load(std::memory_order_acquire)) {
+        return;
+    }
+    char path[320];
+    const int pathLen = std::snprintf(path, sizeof(path), "%s/crash_%s.txt",
+                                      g_runLogDirectoryPath, reason);
+    if (pathLen <= 0 || pathLen >= static_cast<int>(sizeof(path))) {
+        return;
+    }
+    const int fd = ::open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0) {
+        return;
+    }
+    char text[768];
+    int len = std::snprintf(text, sizeof(text),
+                            "[runtime] fatal log\n[runtime] reason: %s\n[runtime] details: %s\n",
+                            reason, details != nullptr ? details : "");
+    if (len < 0) {
+        len = 0;
+    } else if (len >= static_cast<int>(sizeof(text))) {
+        len = static_cast<int>(sizeof(text)) - 1;
+    }
+    if (const CpuContext* cpu = TryGetCpuContext()) {
+        const int written = std::snprintf(text + len, sizeof(text) - static_cast<size_t>(len),
+                                          "[runtime] guest pc: 0x%08X\n[runtime] guest lr: 0x%08X\n"
+                                          "[runtime] guest r1: 0x%08X\n[runtime] guest r3: 0x%08X\n",
+                                          cpu->pc, cpu->lr, cpu->gpr[1], cpu->gpr[3]);
+        if (written > 0) {
+            len += written;
+            if (len >= static_cast<int>(sizeof(text))) {
+                len = static_cast<int>(sizeof(text)) - 1;
+            }
+        }
+    }
+    if (len > 0) {
+        ::write(fd, text, static_cast<size_t>(len));
+    }
+    ::close(fd);
+}
+
+void ReportSwitchExit(const char* reason, const char* details, bool tryRich) noexcept {
+    if (g_switchExitReportAttempted.exchange(true, std::memory_order_acq_rel)) {
+        return;
+    }
+    WriteMinimalSwitchCrash(reason, details);
+    if (tryRich) {
+        try {
+            RuntimeCrash::WriteCrashArtifacts(reason, details != nullptr ? details : "");
+        } catch (...) {
+            // Never mask the original failure.
+        }
+    }
+    std::fflush(stdout);
+    std::fflush(stderr);
+}
+
+// Horizon does not provide sigaction/ucontext, but newlib's signal() is enough
+// to learn that a native fault happened and which guest entry was active.
+void SwitchSignalHandler(int signum) noexcept {
+    char details[96];
+    std::snprintf(details, sizeof(details), "native signal %d while executing %s", signum,
+                  g_lastEntryLabel.empty() ? "unknown entry" : g_lastEntryLabel.c_str());
+    ReportSwitchExit("sigsegv", details, false);
+    std::_Exit(128 + signum);
+}
+
+void InstallSwitchSignalHandlers() noexcept {
+    std::signal(SIGSEGV, SwitchSignalHandler);
+    std::signal(SIGBUS, SwitchSignalHandler);
+    std::signal(SIGILL, SwitchSignalHandler);
+    std::signal(SIGFPE, SwitchSignalHandler);
+}
+#endif
+
 } // namespace
+
+#if defined(MKW_PLATFORM_SWITCH)
+extern "C" void NsmbwSwitchMallocFailure(size_t size) {
+    char details[64];
+    std::snprintf(details, sizeof(details), "malloc failed for %zu bytes", size);
+    ReportSwitchExit("malloc_fail", details, false);
+}
+#endif
+
+#if defined(MKW_PLATFORM_SWITCH)
+// libnx/newlib abort() ends in svcExitProcess on Horizon, so the SIGABRT
+// handler above never sees it and no crash artifact is produced.
+extern "C" [[noreturn]] void abort() {
+    ReportSwitchExit("abort", "abort() was called outside a handled fatal path.", false);
+    std::_Exit(EXIT_FAILURE);
+}
+
+extern "C" [[noreturn]] void _exit(int status) {
+    if (status != 0 &&
+        !g_fatalErrorReported.load(std::memory_order_acquire) &&
+        !g_crashArtifactWritten.load(std::memory_order_acquire)) {
+        char details[64];
+        std::snprintf(details, sizeof(details), "process exited with status %d", status);
+        ReportSwitchExit("exit", details, false);
+    }
+    std::fflush(stdout);
+    std::fflush(stderr);
+    svcExitProcess();
+    __builtin_unreachable();
+}
+#endif
 
 // Retained as the thin public wrapper over WriteFatalLogImpl (declared in
 // system_bridge.h); it has no in-tree callers because every fatal path now goes
@@ -1573,6 +1701,7 @@ static void TerminateHandler() {
 #if defined(NSMBW_MEMTRACE)
     MemTracker::Close();
 #endif
+    ReportSwitchExit("terminate", message, true);
     {
         ReleaseFatalReserve();
         ErrorSystemConfig config{};
@@ -1862,6 +1991,9 @@ int RuntimeMain(int argc, char** argv) {
     }
 #endif
     std::signal(SIGABRT, AbortSignalHandler);
+#if defined(MKW_PLATFORM_SWITCH)
+    InstallSwitchSignalHandlers();
+#endif
     // Install exit/terminate handlers to ensure we get crash info
     std::atexit(AtExitHandler);
     std::set_terminate(TerminateHandler);

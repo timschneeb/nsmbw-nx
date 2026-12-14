@@ -62,6 +62,8 @@ static MLOCK_T malloc_global_mutex = 0;
 // Signed so a stray free without a tracked allocation cannot wrap into a huge used value.
 static std::atomic<ptrdiff_t> g_usedBytes{0};
 
+extern "C" void NsmbwSwitchMallocFailure(size_t size);
+
 static void note_alloc(void* ptr) {
     if (ptr != nullptr) {
         g_usedBytes.fetch_add(dlmalloc_usable_size(ptr), std::memory_order_relaxed);
@@ -71,6 +73,9 @@ static void note_alloc(void* ptr) {
 void* _malloc_r(struct _reent* reent, size_t size) {
     (void)reent;
     void* ptr = dlmalloc(size);
+    if (ptr == nullptr) {
+        NsmbwSwitchMallocFailure(size);
+    }
     note_alloc(ptr);
     return ptr;
 }

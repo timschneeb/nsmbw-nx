@@ -229,6 +229,45 @@ int RunEmitBuildShards(string[] argsTail)
     var nativeSources = OptionValue(argsTail, "--native-source-dir") ?? Path.Combine(root, "runtime", "src");
     var resolvedProfile = OptionValue(argsTail, "--resolved-profile");
     var retroCpp = OptionValue(argsTail, "--retro-cpp-dir");
+    var moduleCodeBase = 0u;
+    if (OptionValue(argsTail, "--mod-code-base") is { } moduleCodeBaseText)
+    {
+        moduleCodeBase = uint.Parse(
+            moduleCodeBaseText.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                ? moduleCodeBaseText[2..]
+                : moduleCodeBaseText,
+            NumberStyles.HexNumber,
+            CultureInfo.InvariantCulture);
+    }
+    else if (project?.Inputs.Rel is { } rel)
+    {
+        var layoutPath = Path.Combine(
+            Path.GetDirectoryName(Path.GetFullPath(rel.Path))!,
+            "nsmbw_rel_layout.json");
+        try
+        {
+            if (File.Exists(layoutPath))
+            {
+                using var layout = JsonDocument.Parse(File.ReadAllText(layoutPath));
+                if (layout.RootElement.TryGetProperty("newer", out var newer) &&
+                    newer.TryGetProperty("dlcode", out var dlcode) &&
+                    dlcode.ValueKind == JsonValueKind.String &&
+                    dlcode.GetString() is { Length: > 0 } dlcodeText)
+                {
+                    moduleCodeBase = uint.Parse(
+                        dlcodeText.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                            ? dlcodeText[2..]
+                            : dlcodeText,
+                        NumberStyles.HexNumber,
+                        CultureInfo.InvariantCulture);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or FormatException)
+        {
+            Console.Error.WriteLine($"[translator] could not read {layoutPath}: {ex.Message}");
+        }
+    }
 
     try
     {
@@ -241,7 +280,8 @@ int RunEmitBuildShards(string[] argsTail)
             nativeSourcePath,
             string.IsNullOrWhiteSpace(resolvedProfile) ? null : Path.GetFullPath(resolvedProfile),
             string.IsNullOrWhiteSpace(retroCpp) ? null : Path.GetFullPath(retroCpp),
-            NativeIndex: nativeIndex));
+            NativeIndex: nativeIndex,
+            ModuleCodeBase: moduleCodeBase));
         Console.WriteLine("[translator] emitted stable translated build graph");
         Console.WriteLine($"  base functions: {result.BaseFunctionCount:N0}");
         Console.WriteLine($"  shared base functions: {result.SharedBaseFunctionCount:N0}");
@@ -3658,6 +3698,7 @@ static (string? Positional, CommandOption[] Options)? CommandSpec(string command
         new("--native-source-dir", "path"),
         new("--resolved-profile", "path"),
         new("--retro-cpp-dir", "path"),
+        new("--mod-code-base", "hex"),
         new("--out", "generated/build_shards")
     }),
     _ => null

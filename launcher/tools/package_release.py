@@ -60,9 +60,9 @@ INSTALL_TEXT = """New Super Mario Bros. Wii for Nintendo Switch
    base game data to switch/nsmbw/discs/SMNE01.
 
 4. Mods such as Newer Super Mario Bros. Wii, Newer: Holiday Special, Newer:
-   Falling Leaf and Another Super Mario Bros. Wii are installed from "Download
-   games" in the launcher. The base game data is shared; each mod only adds its
-   own NRO and resource image.
+   Falling Leaf, Another Super Mario Bros. Wii and Newer: Summer Sun are
+   installed from "Download games" in the launcher. The base game data is
+   shared; each mod only adds its own NRO and resource image.
 """
 
 
@@ -408,6 +408,39 @@ def stage_mod_release(args, version: str) -> int:
     return 0
 
 
+def same_component(left: dict, right: dict) -> bool:
+    for key in ("sha256", "size", "image_sha256", "image_size"):
+        if left.get(key) != right.get(key):
+            return False
+    return True
+
+
+def reuse_unchanged_urls(assets: dict, base: dict) -> set:
+    """Point components whose files did not change at their existing release URLs."""
+    reused = set()
+    launcher = assets.get("launcher", {})
+    base_launcher = base.get("launcher", {})
+    if base_launcher and same_component(launcher, base_launcher):
+        launcher["url"] = base_launcher["url"]
+        launcher["version"] = base_launcher.get("version", launcher.get("version", ""))
+        reused.add("launcher")
+    for game_id, game in assets.get("games", {}).items():
+        base_game = base.get("games", {}).get(game_id)
+        if not base_game:
+            continue
+        for name, component in game.get("components", {}).items():
+            base_component = base_game.get("components", {}).get(name)
+            if base_component and same_component(component, base_component):
+                component["url"] = base_component["url"]
+                reused.add((game_id, name))
+        banner = game.get("banner")
+        base_banner = base_game.get("banner")
+        if banner and base_banner and same_component(banner, base_banner):
+            banner["url"] = base_banner["url"]
+            reused.add((game_id, "banner"))
+    return reused
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "dist" / "release")
@@ -431,6 +464,8 @@ def main() -> int:
                         help="publish only mod assets and preserve the base catalogue")
     parser.add_argument("--base-assets", type=Path,
                         help="base catalogue to preserve, for example the v1.1.0 assets.json")
+    parser.add_argument("--reuse-unchanged-urls", action="store_true",
+                        help="keep the existing URL and skip staging for components whose hash and size match --base-assets")
     parser.add_argument("--base-tag", default="v1.1.0",
                         help="modules tag that keeps the unchanged base assets")
     parser.add_argument("--keep-base-urls", action="store_true",
@@ -461,6 +496,10 @@ def main() -> int:
     version = read_version_file()
     if args.tag.lstrip("v") != version:
         raise ValueError("tag %s does not match VERSION %s" % (args.tag, version))
+    if args.reuse_unchanged_urls and (args.mod_only or args.launcher_only):
+        raise ValueError("--reuse-unchanged-urls cannot be used with --mod-only or --launcher-only")
+    if args.reuse_unchanged_urls and args.base_assets is None:
+        raise ValueError("--reuse-unchanged-urls needs --base-assets")
     if args.mod_only:
         return stage_mod_release(args, version)
     launcher_version = args.launcher_version or version
@@ -491,6 +530,7 @@ def main() -> int:
         if actual != expected:
             raise ValueError("%s NACP is %s, expected %s" % (path, actual, expected))
 
+    reused = set()
     if args.launcher_only:
         assets = json.loads(args.source_assets.read_text(encoding="utf-8"))
         assets["recomp_version"] = version
@@ -512,6 +552,9 @@ def main() -> int:
                 component["url"] = release_url(args.modules_repo, args.game_tag, True, name)
     else:
         assets = build_assets(source_spec(args, version, launcher_version, mods))
+        if args.reuse_unchanged_urls:
+            base_assets = json.loads(args.base_assets.read_text(encoding="utf-8"))
+            reused = reuse_unchanged_urls(assets, base_assets)
 
     if args.out.exists():
         shutil.rmtree(args.out)
@@ -524,22 +567,33 @@ def main() -> int:
     if not args.no_update_source:
         write_assets(assets, args.source_assets)
 
-    copy_checked(args.launcher, modules_dir / "launcher.nro")
+    modules_files = []
+
+    def stage(source: Path, name: str, key) -> None:
+        if key in reused:
+            return
+        copy_checked(source, modules_dir / name)
+        modules_files.append(modules_dir / name)
+
+    stage(args.launcher, "launcher.nro", "launcher")
     if not args.launcher_only:
-        copy_checked(args.vanilla, modules_dir / "vanilla-game.nro")
-        copy_checked(args.newer, modules_dir / "newersmbw-game.nro")
-        copy_checked(args.romfs, modules_dir / "newersmbw.romfs.zst")
-        copy_checked(args.banner, modules_dir / "newersmbw-banner.png")
+        stage(args.vanilla, "vanilla-game.nro", ("vanilla", "nro"))
+        stage(args.newer, "newersmbw-game.nro", ("newersmbw", "nro"))
+        stage(args.romfs, "newersmbw.romfs.zst", ("newersmbw", "romfs"))
+        stage(args.banner, "newersmbw-banner.png", ("newersmbw", "banner"))
         if not args.skip_symbols:
-            copy_checked(args.vanilla_symbols, modules_dir / "vanilla-debug-symbols.zip")
-            copy_checked(args.newer_symbols, modules_dir / "newersmbw-debug-symbols.zip")
+            if ("vanilla", "nro") not in reused:
+                stage(args.vanilla_symbols, "vanilla-debug-symbols.zip", None)
+            if ("newersmbw", "nro") not in reused:
+                stage(args.newer_symbols, "newersmbw-debug-symbols.zip", None)
         for mod in mods:
             mod_assets = mod["assets"]
-            copy_checked(mod["nro_path"], modules_dir / mod_assets["nro"])
-            copy_checked(mod["romfs_path"], modules_dir / mod_assets["romfs"])
-            copy_checked(mod["banner_path"], modules_dir / mod_assets["banner"])
-            if not args.skip_symbols:
-                copy_checked(mod["symbols_path"], modules_dir / mod_assets["symbols"])
+            game_id = mod["id"]
+            stage(mod["nro_path"], mod_assets["nro"], (game_id, "nro"))
+            stage(mod["romfs_path"], mod_assets["romfs"], (game_id, "romfs"))
+            stage(mod["banner_path"], mod_assets["banner"], (game_id, "banner"))
+            if not args.skip_symbols and (game_id, "nro") not in reused:
+                stage(mod["symbols_path"], mod_assets["symbols"], None)
 
     banners = [("newersmbw", args.banner)]
     banners += [(mod["id"], mod["banner_path"]) for mod in mods]
@@ -548,20 +602,6 @@ def main() -> int:
 
     # The main release is the user-facing ZIP and the catalogue only.
     main_files = [zip_path, main_dir / "assets.json"]
-    modules_files = [modules_dir / "launcher.nro"]
-    if not args.launcher_only:
-        modules_files += [modules_dir / "vanilla-game.nro",
-                          modules_dir / "newersmbw-game.nro", modules_dir / "newersmbw.romfs.zst",
-                          modules_dir / "newersmbw-banner.png"]
-        if not args.skip_symbols:
-            modules_files += [modules_dir / "vanilla-debug-symbols.zip",
-                              modules_dir / "newersmbw-debug-symbols.zip"]
-        for mod in mods:
-            mod_assets = mod["assets"]
-            modules_files += [modules_dir / mod_assets["nro"], modules_dir / mod_assets["romfs"],
-                              modules_dir / mod_assets["banner"]]
-            if not args.skip_symbols:
-                modules_files.append(modules_dir / mod_assets["symbols"])
 
     manifest = {
         "tag": args.tag,
@@ -579,7 +619,7 @@ def main() -> int:
     gh_script(args.out / "upload-main.sh", args.main_repo, args.tag, main_files,
               "NSMBW Switch launcher, base runtime and catalogue")
     modules_notes = ("NSMBW Switch launcher" if args.launcher_only else
-                     "NSMBW Switch runtimes, resources and debug symbols")
+                     "NSMBW Switch game runtimes, debug symbols and updated resources")
     gh_script(args.out / "upload-modules.sh", args.modules_repo, args.tag, modules_files,
               modules_notes, create_repo=True)
 

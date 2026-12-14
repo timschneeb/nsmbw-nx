@@ -298,8 +298,10 @@ with it. The release tag must match it (`v0.0.1` for `0.0.1`).
 
 The launcher NACP can stay on its own version (1.0.0) while the game NROs and top-level
 `recomp_version` move to the release version: pass `--launcher-version 1.0.0`. The game version is
-separate: vanilla `1.0.0` for USA revision 1, Newer `1.30`, Holiday Special `1.12`. Bump `VERSION`,
-rebuild the game NROs and stage; no manual hash editing is needed.
+separate: vanilla `1.0.0` for USA revision 1, Newer `1.30`, Holiday Special and Falling Leaf `1.12`,
+Another `3.2` and Summer Sun `1.12`. Bump `VERSION`, rebuild the game NROs and stage; no manual hash
+editing is needed. `--reuse-unchanged-urls --base-assets <old assets.json>` keeps the existing RomFS
+and banner URLs, and skips staging those files, when only the NROs change.
 
 The launcher disables console auto-sleep while it is open, so long downloads and extractions are not
 interrupted by the idle timer.
